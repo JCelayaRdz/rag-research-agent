@@ -7,7 +7,7 @@ A research assistant that combines paper discovery (like Consensus) with a perso
 3. The user adds papers to a project; the full text is downloaded and indexed (RAG).
 4. The user chats with the full text of their saved papers, with citations to the exact chunk.
 
-User stories are GitHub issues in this repository, titled `US-XXX <Title>`, with the description and acceptance criteria in the issue body. Work is tracked on the GitHub Projects kanban board "Research Assistant Project" (https://github.com/users/JCelayaRdz/projects/2): `Status` column (Todo / In Progress / Done) plus `Epic` and `Feature` fields. Read them with the `gh` CLI:
+User stories are GitHub issues in this repository, titled `US-XXX <Title>`, with the description and acceptance criteria in the issue body. Work is tracked on the GitHub Projects kanban board "Research Assistant Project" (https://github.com/users/JCelayaRdz/projects/2): `Status` column (Todo / In Progress / Done) plus `Epic` and `Feature` fields, and one milestone per week ("Week 1", ...). Epics and stories are numbered in the order they are built, so the issue number matches the US number (issue #4 is US-004). Read them with the `gh` CLI:
 
 - `gh issue list --search "US-012 in:title"` to find a story
 - `gh issue view <number>` to read it
@@ -41,7 +41,7 @@ For each finding give file:line, what is wrong, why it matters, and a hint towar
 
 - **Backend**: Python 3.12, FastAPI, psycopg 3 (async, `psycopg_pool`, raw SQL, no ORM), pydantic-settings, PyJWT, pwdlib (argon2). Dependencies managed with `uv`.
 - **Database**: PostgreSQL 16 + pgvector. Schema changes go through versioned migrations with **Alembic**. There is no ORM: SQLAlchemy is only installed because Alembic needs it, and migrations are written by hand (raw SQL via `op.execute(...)` or Alembic operations); autogenerate is not used. The schema is built **incrementally**: there is no upfront design or baseline; each user story adds only the tables/columns it needs, in its own revision(s). `diagrams/schema.dbml` documents the schema as it exists after the latest revision (not a future design) and must be kept in sync.
-- **Agent (planned)**: LangGraph, a single hosted LLM for now (no model switching until US-065), one embedding model fixed for all environments. MCP server for tools (paper search).
+- **Agent (planned)**: LangGraph, a single hosted LLM for now (no model switching until US-061), one embedding model fixed for all environments. MCP server for tools (paper search).
 - **Observability (planned)**: Langfuse Cloud (free tier).
 - **Frontend (planned)**: Vite + React + TypeScript, Tailwind + shadcn/ui, TanStack Query.
 - **Infra (planned)**: Docker Compose locally; AWS with Terraform (ECS Fargate, RDS, S3, ECR, S3 + CloudFront for the frontend); GitHub Actions. Kubernetes is "Later".

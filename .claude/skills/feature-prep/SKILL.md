@@ -12,7 +12,7 @@ The argument is a user story id, e.g. `US-012`. If none is given, read the kanba
 
 ## Steps
 
-1. **Read the story.** User stories are GitHub issues titled `US-XXX <Title>`. Find it with `gh issue list --state all --search "US-012 in:title"` and read it with `gh issue view <number> --comments`. Its `Epic` and `Feature` on the board give context about neighbouring stories. Note its acceptance criteria and the other stories it references or depends on (e.g. US-058 depends on US-012). If no issue exists for that id, say so and stop.
+1. **Read the story.** User stories are GitHub issues titled `US-XXX <Title>`. Find it with `gh issue list --state all --search "US-012 in:title"` and read it with `gh issue view <number> --comments`. Its `Epic` and `Feature` on the board give context about neighbouring stories. Note its acceptance criteria and the other stories it references or depends on (e.g. US-026 depends on US-010). If no issue exists for that id, say so and stop.
 
 2. **Check what exists.** Look at the repository (all branches, not only the current one: `git branch -a`, `git log --oneline --all`) for code the story builds on: config, db access, existing routers/schemas/repositories, the current database schema (the Alembic revisions and `diagrams/schema.dbml`). The schema grows incrementally, so if the story needs tables or columns that don't exist yet, list the revision it needs and include only what this story requires. The prep must fit the code as it is, not a generic tutorial.
 
