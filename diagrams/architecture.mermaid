@@ -1,50 +1,80 @@
 graph TB
-    Client(["🖥️ Client"])
+    User(["🧑‍🔬 User (browser)"])
 
-    subgraph Public["Public"]
-        MainAPI["Main API
+    subgraph Edge["Edge"]
+        CF["CloudFront + S3
+        ─────────────────
+        React SPA (Vite)"]
+
+        ALB["Application Load Balancer
+        ─────────────────
+        HTTPS"]
+    end
+
+    subgraph ECS["AWS ECS Fargate (private subnets)"]
+        MainAPI["Main API · public via ALB
         ─────────────────
         Auth · Projects
         Documents · Conversations
-        Indexing"]
-    end
+        Indexing (chunking + embeddings)"]
 
-    subgraph Private["Private (ClusterIP)"]
-        AgentService["Agent Service
+        AgentService["Agent Service · internal
         ─────────────────
-        LangGraph · Multi-Agent
-        RAG · Memory · Streaming"]
+        LangGraph
+        Paper discovery · RAG
+        Streaming (SSE)"]
 
-        MCPServer["MCP Server
+        MCPServer["MCP Server · internal
         ─────────────────
-        search_arxiv
-        export_markdown
-        index_document"]
+        search_papers
+        index_document
+        export_markdown (later)"]
     end
 
     subgraph Data["Data layer"]
-        PG[("PostgreSQL + pgvector
+        PG[("RDS PostgreSQL + pgvector
         ─────────────────
-        app schema
-        langgraph schema
-        langgraph_store schema")]
+        app schema (Alembic)
+        langgraph checkpointer / store")]
 
-        S3[("AWS S3
+        S3[("S3
         ─────────────────
-        Original documents")]
+        Original documents (PDFs)")]
     end
 
-    Client -->|"HTTPS + JWT"| MainAPI
+    subgraph External["External services"]
+        Papers["Semantic Scholar · ArXiv
+        ─────────────────
+        Paper search
+        Open-access PDFs"]
+
+        LLM["LLM provider
+        ─────────────────
+        Single hosted model"]
+
+        Langfuse["Langfuse Cloud
+        ─────────────────
+        Tracing · Cost"]
+    end
+
+    User -->|"HTTPS"| CF
+    User -->|"HTTPS + JWT"| ALB
+    ALB --> MainAPI
 
     MainAPI -->|"API Key (X-API-Key)"| AgentService
     MainAPI -->|"R/W"| PG
     MainAPI -->|"Upload / Download"| S3
+    MainAPI -->|"Download open-access PDFs"| Papers
 
-    AgentService -->|"API Key (X-API-Key)"| MCPServer
-    AgentService -->|"Checkpointer · Store · pgvector"| PG
+    AgentService -->|"MCP · API Key"| MCPServer
+    AgentService -->|"Checkpointer · Store · vector search"| PG
+    AgentService -->|"Chat completions"| LLM
+    AgentService -.->|"Traces"| Langfuse
 
-    MCPServer -->|"Trigger Indexing"| MainAPI
+    MCPServer -->|"Search"| Papers
+    MCPServer -->|"Trigger indexing"| MainAPI
 
-    style Public fill:#dbeafe,stroke:#3b82f6,color:#000
-    style Private fill:#fef9c3,stroke:#eab308,color:#000
+    style Edge fill:#ede9fe,stroke:#8b5cf6,color:#000
+    style ECS fill:#fef9c3,stroke:#eab308,color:#000
     style Data fill:#dcfce7,stroke:#22c55e,color:#000
+    style External fill:#f3f4f6,stroke:#6b7280,color:#000
