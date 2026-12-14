@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import Field, PositiveInt, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,6 +14,10 @@ class Settings(BaseSettings):
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = Field(
         default="INFO"
     )
+    REFRESH_TOKEN_EXPIRE_DAYS: PositiveInt
+    ACCESS_TOKEN_EXPIRE_MINUTES: PositiveInt
+    JWT_ALG: str
+    JWT_SECRET: SecretStr
 
     @field_validator("LOG_LEVEL", mode="before")
     @classmethod
