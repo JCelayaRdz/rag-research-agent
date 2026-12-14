@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 import psycopg
-from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordBearer
 
 from dependencies import get_db
@@ -82,7 +82,9 @@ async def register(
     "/login",
     status_code=status.HTTP_200_OK,
     summary="Log in with email and password",
-    response_description="Access token, refresh token and their lifetimes in seconds.",
+    response_description=(
+        "Access token and its lifetime in seconds. The refresh token goes in a cookie."
+    ),
     responses={
         status.HTTP_401_UNAUTHORIZED: {
             "description": "Incorrect email or password.",
@@ -98,7 +100,8 @@ async def login(
     email: Annotated[str, Form(alias="username")],
     password: Annotated[str, Form()],
     conn: Annotated[psycopg.AsyncConnection, Depends(get_db)],
-    request: Request
+    request: Request,
+    response: Response
 ) -> LoginData:
     """
     Authenticate a user and open a new session.
@@ -106,8 +109,13 @@ async def login(
     Send the credentials as form data (not JSON), with the **email** in the
     `username` field.
 
-    The access token is a JWT to send as `Authorization: Bearer <token>`. The
-    refresh token is an opaque value tied to the session.
+    The access token is a JWT, returned in the body, to send as
+    `Authorization: Bearer <token>`.
+
+    The refresh token is an opaque value tied to the session. It is **not** in the
+    body: it is set in the `refresh_token` cookie (`HttpOnly`, `Secure`,
+    `SameSite=Strict`, `Path=/api/v1/auth`), so scripts cannot read it and the
+    browser sends it back only to the auth endpoints.
     """
     user = await repository.get_user(conn=conn, email=email.lower())
 
@@ -149,11 +157,18 @@ async def login(
         jwt_algorithm=settings.JWT_ALG
     )
 
+    response.set_cookie(
+        key="refresh_token",
+        value=refresh_token,
+        httponly=True,
+        secure=True,
+        samesite="strict",
+        max_age=int(refresh_ttl.total_seconds()),
+        path="/api/v1/auth",
+    )
+
     return LoginData(
         access_token=access_token,
-        refresh_token=refresh_token,
         token_type="bearer", #noqa S106
-        access_token_expires_in=int(access_ttl.total_seconds()),
-        refresh_expires_in=int(refresh_ttl.total_seconds()),
-        session_id=session.id
+        expires_in=int(access_ttl.total_seconds()),
     )
