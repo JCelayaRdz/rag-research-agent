@@ -50,6 +50,13 @@ def database_url(alembic_config: Config) -> Iterator[str]:
     with container, pytest.MonkeyPatch.context() as monkeypatch:
         url = container.get_connection_url()
         monkeypatch.setenv("DATABASE_URL", url)
+        monkeypatch.setenv(
+            "JWT_SECRET",
+            "test-only-secret-not-for-production-0123456789"
+        )
+        monkeypatch.setenv("JWT_ALG", "HS256")
+        monkeypatch.setenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15")
+        monkeypatch.setenv("REFRESH_TOKEN_EXPIRE_DAYS", "7")
         get_settings.cache_clear()
         # Guard: never run the suite against a database from .env / the shell.
         assert str(get_settings().DATABASE_URL) == url
@@ -64,7 +71,7 @@ def database_url(alembic_config: Config) -> Iterator[str]:
 def clean_database(database_url: str) -> str:
     """Give the test an empty `users` table."""
     with psycopg.connect(database_url, autocommit=True) as conn:
-        conn.execute("TRUNCATE users")
+        conn.execute("TRUNCATE users CASCADE")
     return database_url
 
 
@@ -89,5 +96,5 @@ def client(database_url: str) -> Iterator[TestClient]:
     """The real app (lifespan included) pointed at the test database."""
     from main import app  # imported only now, after DATABASE_URL is set
 
-    with TestClient(app) as test_client:
+    with TestClient(app, client=("127.0.0.1", 5000)) as test_client:
         yield test_client
