@@ -7,6 +7,7 @@ from fastapi import APIRouter, FastAPI, Request, Response, status
 from psycopg_pool import AsyncConnectionPool, PoolTimeout
 
 from auth.router import router as auth_router
+from auth.security import get_dummy_hash
 from logger_config import setup_logging
 from settings import get_settings
 
@@ -25,11 +26,15 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
         min_size=2,
         max_size=8,
         check=AsyncConnectionPool.check_connection,
-        open=False
+        open=False,
+        kwargs={"autocommit": True},
     )
     await pool.open()
     await pool.wait()
     app.state.db_pool = pool
+
+    # Computed here so the first failed login does not pay for it (timing).
+    get_dummy_hash()
 
     try:
         yield
